@@ -14,14 +14,22 @@ const ChatInterface = () => {
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const navigate = useNavigate();
 
   const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    // Scroll within the messages container only, not the entire page
+    if (messagesContainerRef.current) {
+      messagesContainerRef.current.scrollTop = messagesContainerRef.current.scrollHeight;
+    }
   };
 
   useEffect(() => {
-    scrollToBottom();
+    // Only scroll to bottom if there are messages to avoid auto-scrolling on page load
+    if (messages.length > 0) {
+      scrollToBottom();
+    }
   }, [messages]);
 
   const simulateAIResponse = (userMessage: string): string => {
@@ -63,6 +71,11 @@ const ChatInterface = () => {
     setMessages((prev) => [...prev, userMessage]);
     setInput("");
     setIsLoading(true);
+
+    // Keep focus on textarea after sending message
+    setTimeout(() => {
+      textareaRef.current?.focus();
+    }, 100);
 
     // Simulate AI response delay
     // setTimeout(() => {
@@ -110,7 +123,7 @@ const ChatInterface = () => {
   };
 
   return (
-    <div className="flex flex-col bg-card rounded-xl border  shadow-lg">
+    <section id="chat" className={`${messages.length > 5 ? 'h-[500px]' : 'h-auto'} flex flex-col bg-card rounded-xl border  shadow-lg`}>
       {/* Chat Header */}
       <div className="hidden px-6 py-4 border-b border-border bg-primary/5">
         <h2 className="text-xl font-semibold text-foreground">Consulting Assistant</h2>
@@ -120,7 +133,7 @@ const ChatInterface = () => {
       </div>
 
       {/* Messages Area */}
-      <div className={`${messages ? '' : 'hidden'} flex-1 overflow-y-auto p-6 space-y-4`}>
+      <div ref={messagesContainerRef} className={`${messages ? '' : 'hidden'} flex-1 overflow-y-auto p-6 space-y-4`}>
         {messages.length === 0 && (
           <div className="flex items-center justify-center h-full">
             <div className="text-center space-y-2">
@@ -179,6 +192,7 @@ const ChatInterface = () => {
       <div className="p-4 bg-background">
         <div className="flex gap-2">
           <Textarea
+            ref={textareaRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyPress={handleKeyPress}
@@ -199,7 +213,7 @@ const ChatInterface = () => {
           This consulting assistant was trained based on our company's legal expertise only.
         </p>
       </div>
-    </div>
+    </section>
   );
 };
 

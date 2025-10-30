@@ -44,15 +44,15 @@ const Index = () => {
       </header>
 
       {/* Hero Section */}
-      <section className="bg-gradient-to-br from-primary/10 via-background to-secondary/5 pt-16 pb-6">
+      <section id="hero" className="bg-gradient-to-br from-primary/10 via-background to-secondary/5 pt-16 pb-6">
         <div className="container mx-auto px-4">
           <div className="text-center mb-8">
-            <h1 className="text-4xl md:text-5xl font-bold text-foreground mb-4">
-              BNCG Consulting
-            </h1>
-            <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-              Get instant legal guidance with our consulting assistant, backed by experienced attorneys, all for FREE.
-            </p>
+        <h1 className="text-4xl md:text-5xl font-bold text-foreground mb-4">
+          BNCG Consulting
+        </h1>
+        <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+          Get instant legal guidance with our consulting assistant, backed by experienced attorneys, all for FREE.
+        </p>
           </div>
         </div>
       </section>
@@ -63,7 +63,7 @@ const Index = () => {
 
 
       {/* Chat Section */}
-      <section id="chat" className="py-16 bg-background">
+      <div className="py-16 bg-background">
         <div className="container mx-auto px-4 max-w-4xl">
           <ChatInterface />
           <div className="text-center mt-6">
@@ -75,7 +75,7 @@ const Index = () => {
             </Button>
           </div>
         </div>
-      </section>
+      </div>
 
       {/* Attorney Profiles */}
       <div id="attorneys">
