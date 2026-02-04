@@ -1,6 +1,10 @@
-import { Mail, Phone, Briefcase } from "lucide-react";
+import { Mail, Phone, Briefcase, Linkedin, Award, Star } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useEffect, useState } from "react";
+import { config, getFruitaskUrl } from "@/lib/config";
+
 interface Attorney {
   name: string;
   title: string;
@@ -22,36 +26,31 @@ interface ApiResponse {
   result: ApiResponseItem[];
 }
 
-
-
-
 const AttorneyProfile = () => {
-
   const [attorneys, setAttorneys] = useState<Attorney[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchAttorneys = async () => {
       try {
-        const response = await fetch('https://api.fruitask.com/v3/tables/Mgk9K6K5u9rRzqQ/rows/?api_key=6ffafc2b813a321388ab3bda547b79dd');
+        const response = await fetch(getFruitaskUrl(config.fruitask.tables.attorneys));
         const data: ApiResponse = await response.json();
         
         if (data.success) {
           const mappedAttorneys: Attorney[] = data.result
-            .filter(item => item.Name && item.Email) // Filter out empty entries
+            .filter(item => item.Name && item.Email)
             .map(item => ({
               name: item.Name,
-              title: "Attorney", // Default title since not provided in API
+              title: "Attorney",
               specialization: item.Info || "General Practice",
               email: item.Email,
-              phone: "+1 (555) 000-0000", // Default phone since not provided in API
+              phone: "+1 (555) 000-0000",
               image: item.Profile || "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=400&fit=crop"
             }));
           setAttorneys(mappedAttorneys);
         }
       } catch (error) {
         console.error('Error fetching attorneys:', error);
-        // Fallback to default data on error
         setAttorneys([
           {
             name: "Sarah Johnson",
@@ -70,51 +69,122 @@ const AttorneyProfile = () => {
     fetchAttorneys();
   }, []);
 
+  const SkeletonCard = () => (
+    <Card className="overflow-hidden">
+      <Skeleton className="aspect-square w-full" />
+      <CardContent className="p-6 space-y-3">
+        <Skeleton className="h-6 w-3/4" />
+        <Skeleton className="h-4 w-1/2" />
+        <Skeleton className="h-4 w-full" />
+        <div className="pt-4 space-y-2">
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-3/4" />
+        </div>
+      </CardContent>
+    </Card>
+  );
 
   return (
-    <section className="py-16 bg-muted/50">
-      <div className="container mx-auto px-4">
-        <div className="text-center mb-12">
-          <h2 className="text-3xl font-bold text-foreground mb-4">Our Legal Team</h2>
-          <p className="text-muted-foreground max-w-2xl mx-auto">
-            Meet our experienced attorneys dedicated to providing exceptional legal representation
+    <section className="py-20 bg-gradient-to-b from-muted/30 via-muted/50 to-muted/30 relative overflow-hidden">
+      {/* Background Decoration */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-20 left-10 w-72 h-72 bg-primary/5 rounded-full blur-3xl"></div>
+        <div className="absolute bottom-20 right-10 w-96 h-96 bg-secondary/5 rounded-full blur-3xl"></div>
+      </div>
+
+      <div className="container mx-auto px-4 relative z-10">
+        {/* Section Header */}
+        <div className="text-center mb-16 space-y-4">
+          <Badge variant="outline" className="px-4 py-1.5 text-sm font-medium border-primary/30 text-primary">
+            <Award className="w-4 h-4 mr-2" />
+            Expert Legal Team
+          </Badge>
+          <h2 className="text-4xl md:text-5xl font-bold text-foreground">
+            Meet Our <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-primary/70">Attorneys</span>
+          </h2>
+          <p className="text-muted-foreground max-w-2xl mx-auto text-lg">
+            Experienced legal professionals dedicated to providing exceptional representation and personalized solutions.
           </p>
         </div>
 
+        {/* Attorney Cards Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {attorneys.map((attorney, index) => (
-            <Card key={index} className="overflow-hidden hover:shadow-lg transition-shadow">
-              <div className="aspect-square overflow-hidden">
-                <img
-                  src={attorney.image}
-                  alt={attorney.name}
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <CardContent className="p-6">
-                <h3 className="text-xl font-semibold text-foreground mb-1">{attorney.name}</h3>
-                <p className="text-secondary font-medium mb-2">{attorney.title}</p>
-                <div className="flex items-center gap-2 text-sm text-muted-foreground mb-4">
-                  <Briefcase className="w-4 h-4" />
-                  <span>{attorney.specialization}</span>
-                </div>
-                <div className="space-y-2 pt-4 border-t border-border">
-                  <div className="flex items-center gap-2 text-sm">
-                    <Mail className="w-4 h-4 text-primary" />
-                    <a href={`mailto:${attorney.email}`} className="text-muted-foreground hover:text-primary transition-colors">
-                      {attorney.email}
+          {loading ? (
+            <>
+              <SkeletonCard />
+              <SkeletonCard />
+              <SkeletonCard />
+            </>
+          ) : (
+            attorneys.map((attorney, index) => (
+              <Card 
+                key={index} 
+                className="group overflow-hidden bg-card/80 backdrop-blur-sm border-border/50 hover:border-primary/30 hover:shadow-2xl hover:shadow-primary/10 transition-all duration-500 hover:-translate-y-2"
+              >
+                {/* Image Container */}
+                <div className="aspect-square overflow-hidden relative">
+                  <img
+                    src={attorney.image}
+                    alt={attorney.name}
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                  />
+                  {/* Overlay on hover */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                  
+                  {/* Social Links Overlay */}
+                  <div className="absolute bottom-4 left-4 right-4 flex gap-2 opacity-0 group-hover:opacity-100 transition-all duration-300 translate-y-4 group-hover:translate-y-0">
+                    <a 
+                      href={`mailto:${attorney.email}`}
+                      className="w-10 h-10 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center hover:bg-primary hover:text-white transition-colors duration-200"
+                    >
+                      <Mail className="w-4 h-4" />
+                    </a>
+                    <a 
+                      href="#"
+                      className="w-10 h-10 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center hover:bg-primary hover:text-white transition-colors duration-200"
+                    >
+                      <Linkedin className="w-4 h-4" />
                     </a>
                   </div>
-                  <div className="hidden flex items-center gap-2 text-sm">
-                    <Phone className="w-4 h-4 text-primary" />
-                    <a href={`tel:${attorney.phone}`} className="text-muted-foreground hover:text-primary transition-colors">
-                      {attorney.phone}
-                    </a>
+
+                  {/* Rating Badge */}
+                  <div className="absolute top-4 right-4 px-3 py-1.5 rounded-full bg-white/90 backdrop-blur-sm flex items-center gap-1 text-sm font-medium">
+                    <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
+                    <span>4.9</span>
                   </div>
                 </div>
-              </CardContent>
-            </Card>
-          ))}
+
+                <CardContent className="p-6 space-y-4">
+                  {/* Name and Title */}
+                  <div>
+                    <h3 className="text-xl font-bold text-foreground group-hover:text-primary transition-colors duration-200">
+                      {attorney.name}
+                    </h3>
+                    <p className="text-secondary font-semibold text-sm mt-1">{attorney.title}</p>
+                  </div>
+
+                  {/* Specialization */}
+                  <div className="flex items-start gap-2">
+                    <Briefcase className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
+                    <span className="text-sm text-muted-foreground">{attorney.specialization}</span>
+                  </div>
+
+                  {/* Contact Info */}
+                  <div className="pt-4 border-t border-border/50 space-y-3">
+                    <a 
+                      href={`mailto:${attorney.email}`} 
+                      className="flex items-center gap-3 text-sm text-muted-foreground hover:text-primary transition-colors duration-200 group/link"
+                    >
+                      <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center group-hover/link:bg-primary/20 transition-colors duration-200">
+                        <Mail className="w-4 h-4 text-primary" />
+                      </div>
+                      <span className="truncate">{attorney.email}</span>
+                    </a>
+                  </div>
+                </CardContent>
+              </Card>
+            ))
+          )}
         </div>
       </div>
     </section>

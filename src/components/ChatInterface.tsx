@@ -1,8 +1,9 @@
 import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Send, Bot, User } from "lucide-react";
+import { Send, Bot, User, Sparkles, MessageCircle } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { config } from "@/lib/config";
 
 interface Message {
   role: "user" | "assistant";
@@ -19,46 +20,16 @@ const ChatInterface = () => {
   const navigate = useNavigate();
 
   const scrollToBottom = () => {
-    // Scroll within the messages container only, not the entire page
     if (messagesContainerRef.current) {
       messagesContainerRef.current.scrollTop = messagesContainerRef.current.scrollHeight;
     }
   };
 
   useEffect(() => {
-    // Only scroll to bottom if there are messages to avoid auto-scrolling on page load
     if (messages.length > 0) {
       scrollToBottom();
     }
   }, [messages]);
-
-  const simulateAIResponse = (userMessage: string): string => {
-    const lowerMessage = userMessage.toLowerCase();
-    
-    // Check if message requires attorney consultation
-    const requiresAttorney = 
-      lowerMessage.includes("court") ||
-      lowerMessage.includes("lawsuit") ||
-      lowerMessage.includes("represent") ||
-      lowerMessage.includes("trial") ||
-      lowerMessage.includes("criminal") ||
-      lowerMessage.includes("urgent");
-
-    if (requiresAttorney) {
-      return "Based on your query, this matter requires direct consultation with a licensed attorney. Our experienced legal team can provide personalized guidance for your specific situation. Would you like to schedule an appointment with one of our attorneys? You can book a consultation on our appointment page.";
-    }
-
-    // General legal information responses
-    if (lowerMessage.includes("hello") || lowerMessage.includes("hi")) {
-      return "Hello! I'm NBA's AI legal assistant. I can provide general legal information and help determine if you need direct consultation with an attorney. How can I assist you today?";
-    }
-
-    if (lowerMessage.includes("contract")) {
-      return "Contracts are legally binding agreements between parties. For contract review, drafting, or disputes, I recommend consulting with one of our attorneys who can provide specific advice tailored to your situation.";
-    }
-
-    return "Thank you for your question. While I can provide general legal information, for specific legal advice tailored to your situation, I recommend scheduling a consultation with one of our experienced attorneys. They can review the details of your case and provide professional guidance.";
-  };
 
   const handleSend = async () => {
     if (!input.trim()) return;
@@ -72,43 +43,41 @@ const ChatInterface = () => {
     setInput("");
     setIsLoading(true);
 
-    // Keep focus on textarea after sending message
     setTimeout(() => {
       textareaRef.current?.focus();
     }, 100);
 
-    // Simulate AI response delay
-    // setTimeout(() => {
-    //   const aiResponse = simulateAIResponse(input);
-    //   const assistantMessage: Message = {
-    //     role: "assistant",
-    //     content: aiResponse,
-    //   };
-    //   setMessages((prev) => [...prev, assistantMessage]);
-    //   setIsLoading(false);
-    // }, 1000);
-    const response = await fetch("https://ai.bluepeacock.online/ask", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-       "question": input,
-       "user_id": "user_12345", "max_context_chars": 4000,"top_k": 5
-      }),
-    });
+    try {
+      const response = await fetch(config.ai.apiUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          question: input,
+          user_id: config.ai.defaultUserId,
+          max_context_chars: config.ai.maxContextChars,
+          top_k: config.ai.topK,
+        }),
+      });
 
-
-    if (response.ok) {
-      const data = await response.json();
-      const aiResponse = data.answer || "I'm sorry, I couldn't generate a response at this time.";
+      if (response.ok) {
+        const data = await response.json();
+        const aiResponse = data.answer || "I'm sorry, I couldn't generate a response at this time.";
+        const assistantMessage: Message = {
+          role: "assistant",
+          content: aiResponse,
+        };
+        setMessages((prev) => [...prev, assistantMessage]);
+      } else {
+        const assistantMessage: Message = {
+          role: "assistant",
+          content: "There was an error processing your request. Please try again later.",
+        };
+        setMessages((prev) => [...prev, assistantMessage]);
+      }
+    } catch (error) {
       const assistantMessage: Message = {
         role: "assistant",
-        content: aiResponse,
-      };
-      setMessages((prev) => [...prev, assistantMessage]);
-    } else {
-      const assistantMessage: Message = {
-        role: "assistant",
-        content: "There was an error processing your request. Please try again later.",
+        content: "There was an error connecting to the server. Please check your connection and try again.",
       };
       setMessages((prev) => [...prev, assistantMessage]);
     }
@@ -122,23 +91,67 @@ const ChatInterface = () => {
     }
   };
 
+  const suggestedQuestions = [
+    "What are my rights as an employee?",
+    "How do I file a small claims case?",
+    "What is the process for contract review?",
+  ];
+
   return (
-    <section id="chat" className={`${messages.length > 5 ? 'h-[500px]' : 'h-auto'} flex flex-col bg-card rounded-xl border  shadow-lg`}>
-      {/* Chat Header */}
-      <div className="hidden px-6 py-4 border-b border-border bg-primary/5">
-        <h2 className="text-xl font-semibold text-foreground">Consulting Assistant</h2>
-        <p className="text-sm text-muted-foreground mt-1">
-          Ask legal questions or get consultation guidance
-        </p>
+    <section id="chat" className="flex flex-col bg-gradient-to-br from-card via-card to-primary/5 rounded-2xl border border-border/50 shadow-2xl backdrop-blur-sm overflow-hidden transition-all duration-300 hover:shadow-primary/10">
+      {/* Modern Chat Header */}
+      <div className="px-6 py-5 border-b border-border/50 bg-gradient-to-r from-primary/10 via-transparent to-secondary/10">
+        <div className="flex items-center gap-3">
+          <div className="relative">
+            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-lg shadow-primary/25">
+              <Sparkles className="w-6 h-6 text-primary-foreground" />
+            </div>
+            <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-green-500 rounded-full border-2 border-card animate-pulse"></div>
+          </div>
+          <div>
+            <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
+              AI Legal Assistant
+              <span className="text-xs font-normal px-2 py-0.5 rounded-full bg-secondary/20 text-secondary-foreground">Beta</span>
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Powered by advanced AI • Always here to help
+            </p>
+          </div>
+        </div>
       </div>
 
       {/* Messages Area */}
-      <div ref={messagesContainerRef} className={`${messages ? '' : 'hidden'} flex-1 overflow-y-auto p-6 space-y-4`}>
+      <div 
+        ref={messagesContainerRef} 
+        className={`flex-1 overflow-y-auto p-6 space-y-4 ${messages.length > 3 ? 'min-h-[400px] max-h-[500px]' : 'min-h-[200px]'} transition-all duration-300`}
+      >
         {messages.length === 0 && (
-          <div className="flex items-center justify-center h-full">
+          <div className="flex flex-col items-center justify-center h-full py-8 space-y-6">
+            <div className="relative">
+              <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-amber-500 to-amber-600 flex items-center justify-center shadow-xl shadow-amber-500/30 animate-float">
+                <MessageCircle className="w-10 h-10 text-white" />
+              </div>
+              <div className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-primary flex items-center justify-center">
+                <Sparkles className="w-3 h-3 text-primary-foreground" />
+              </div>
+            </div>
             <div className="text-center space-y-2">
-              <Bot className="w-12 h-12 text-amber-600 mx-auto" />
-              <p className="text-muted-foreground">Start a conversation to get legal guidance</p>
+              <h3 className="text-lg font-semibold text-foreground">How can I help you today?</h3>
+              <p className="text-muted-foreground text-sm max-w-md">
+                Ask me anything about legal matters. I'm here to provide guidance and information.
+              </p>
+            </div>
+            {/* Suggested Questions */}
+            <div className="flex flex-wrap justify-center gap-2 max-w-lg">
+              {suggestedQuestions.map((question, index) => (
+                <button
+                  key={index}
+                  onClick={() => setInput(question)}
+                  className="px-4 py-2 text-sm rounded-full border border-border/50 bg-muted/50 text-muted-foreground hover:bg-primary/10 hover:text-primary hover:border-primary/30 transition-all duration-200"
+                >
+                  {question}
+                </button>
+              ))}
             </div>
           </div>
         )}
@@ -146,24 +159,25 @@ const ChatInterface = () => {
         {messages.map((message, index) => (
           <div
             key={index}
-            className={`flex gap-3 ${message.role === "user" ? "justify-end" : "justify-start"}`}
+            className={`flex gap-3 animate-fade-in ${message.role === "user" ? "justify-end" : "justify-start"}`}
+            style={{ animationDelay: `${index * 50}ms` }}
           >
             {message.role === "assistant" && (
-              <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center flex-shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center flex-shrink-0 shadow-lg shadow-primary/20">
                 <Bot className="w-5 h-5 text-primary-foreground" />
               </div>
             )}
             <div
-              className={`max-w-[80%] px-4 py-3 rounded-lg ${
+              className={`max-w-[75%] px-5 py-3.5 rounded-2xl shadow-md transition-all duration-200 ${
                 message.role === "user"
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-muted text-foreground"
+                  ? "bg-gradient-to-br from-primary to-primary/90 text-primary-foreground rounded-tr-sm"
+                  : "bg-muted/80 backdrop-blur-sm text-foreground border border-border/30 rounded-tl-sm"
               }`}
             >
               <p className="text-sm leading-relaxed whitespace-pre-wrap">{message.content}</p>
             </div>
             {message.role === "user" && (
-              <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center flex-shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-secondary to-secondary/80 flex items-center justify-center flex-shrink-0 shadow-lg shadow-secondary/20">
                 <User className="w-5 h-5 text-secondary-foreground" />
               </div>
             )}
@@ -171,15 +185,15 @@ const ChatInterface = () => {
         ))}
         
         {isLoading && (
-          <div className="flex gap-3">
-            <div className="w-8 h-8 rounded-full bg-[#404040] flex items-center justify-center flex-shrink-0">
+          <div className="flex gap-3 animate-fade-in">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center flex-shrink-0 shadow-lg shadow-primary/20">
               <Bot className="w-5 h-5 text-primary-foreground" />
             </div>
-            <div className="bg-muted px-4 py-3 rounded-lg">
-              <div className="flex gap-1">
-                <div className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: "0ms" }} />
-                <div className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: "150ms" }} />
-                <div className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: "300ms" }} />
+            <div className="bg-muted/80 backdrop-blur-sm px-5 py-4 rounded-2xl rounded-tl-sm border border-border/30">
+              <div className="flex gap-1.5">
+                <div className="w-2.5 h-2.5 bg-primary/60 rounded-full animate-bounce" style={{ animationDelay: "0ms" }} />
+                <div className="w-2.5 h-2.5 bg-primary/60 rounded-full animate-bounce" style={{ animationDelay: "150ms" }} />
+                <div className="w-2.5 h-2.5 bg-primary/60 rounded-full animate-bounce" style={{ animationDelay: "300ms" }} />
               </div>
             </div>
           </div>
@@ -188,29 +202,34 @@ const ChatInterface = () => {
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Input Area */}
-      <div className="p-4 bg-background">
-        <div className="flex gap-2">
-          <Textarea
-            ref={textareaRef}
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyPress={handleKeyPress}
-            placeholder="Type your legal question here..."
-            className="min-h-[60px] max-h-[120px] resize-none"
-            disabled={isLoading}
-          />
+      {/* Modern Input Area */}
+      <div className="p-4 bg-gradient-to-t from-muted/30 to-transparent border-t border-border/30">
+        <div className="flex gap-3 items-end">
+          <div className="flex-1 relative">
+            <Textarea
+              ref={textareaRef}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyPress={handleKeyPress}
+              placeholder="Ask your legal question..."
+              className="min-h-[56px] max-h-[120px] resize-none rounded-xl border-border/50 bg-background/80 backdrop-blur-sm pr-4 focus:ring-2 focus:ring-primary/20 focus:border-primary/50 transition-all duration-200"
+              disabled={isLoading}
+            />
+          </div>
           <Button
             onClick={handleSend}
             disabled={!input.trim() || isLoading}
             size="icon"
-            className="h-[60px] w-[60px] bg-amber-600 flex-shrink-0"
+            className="h-14 w-14 rounded-xl bg-gradient-to-br from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 shadow-lg shadow-amber-500/30 transition-all duration-200 hover:scale-105 disabled:opacity-50 disabled:hover:scale-100"
           >
             <Send className="w-5 h-5" />
           </Button>
         </div>
-        <p className="text-xs text-muted-foreground mt-2">
-          This consulting assistant was trained based on our company's legal expertise only.
+        <p className="text-xs text-muted-foreground mt-3 text-center">
+          <span className="inline-flex items-center gap-1">
+            <Sparkles className="w-3 h-3" />
+            AI-powered assistant trained on our company's legal expertise
+          </span>
         </p>
       </div>
     </section>
