@@ -87,7 +87,7 @@ const ChatInterface = () => {
     //   setMessages((prev) => [...prev, assistantMessage]);
     //   setIsLoading(false);
     // }, 1000);
-    const response = await fetch("http://bngcpython-openai-i2lc7y-fb263a-72-60-43-106.traefik.me/ask", {
+    const response = await fetch("https://ai.bluepeacock.online/ask", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
